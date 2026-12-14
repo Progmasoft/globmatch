@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: LicenseRef-PMP-NRL-1.0
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x64, ext: "" }
+          - { os: macos-latest, target: macos-arm64, ext: "" }
+          - { os: windows-latest, target: windows-x64, ext: ".exe" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build Unix binary
+        if: runner.os != 'Windows'
+        run: |
+          make CC=clang all
+          mkdir -p dist
+          cp build/globmatch "dist/globmatch-${{ github.ref_name }}-${{ matrix.target }}"
+
+      - name: Build Windows binary
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          mkdir dist
+          cl /nologo /std:c11 /O2 /W4 /WX /D_CRT_SECURE_NO_WARNINGS /Iinclude src\main.c /Fe:dist\globmatch-${{ github.ref_name }}-windows-x64.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.target }}
+          path: dist/
+
+  publish:
+    name: Attach release assets
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Add single-header bundle and checksums
+        run: |
+          cp include/globmatch.h "release-assets/globmatch-${{ github.ref_name }}.h"
+          cd release-assets
+          sha256sum * > "globmatch-${{ github.ref_name }}.sha256sums"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" --clobber -- release-assets/*
+          else
+            gh release create "${{ github.ref_name }}" --repo "$GITHUB_REPOSITORY" \
+              --title "globmatch ${{ github.ref_name }}" \
+              --notes "Release ${{ github.ref_name }} of globmatch (PMP-NRL 1.0)." \
+              -- release-assets/*
+          fi

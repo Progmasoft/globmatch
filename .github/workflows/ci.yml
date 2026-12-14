@@ -17,17 +17,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cc: [gcc, clang]
+        include:
+          - { cc: gcc, cxx: g++ }
+          - { cc: clang, cxx: clang++ }
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Build and test
+      - name: Build, unit tests, and CLI tests
         run: make CC=${{ matrix.cc }} test
+
+      - name: Verify C++17 header compatibility
+        run: make CXX=${{ matrix.cxx }} test-cpp
 
       - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
         run: make CC=${{ matrix.cc }} sanitize
+
+      - name: Run microbenchmark smoke check
+        run: make CC=${{ matrix.cc }} bench
 
       - name: Run libFuzzer smoke test
         if: matrix.cc == 'clang'
@@ -41,8 +49,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build and test
-        run: make CC=clang test
+      - name: Build, unit tests, C++17, and CLI tests
+        run: |
+          make CC=clang test
+          make CXX=clang++ test-cpp
 
   windows:
     name: Windows (MSVC)
@@ -59,5 +69,8 @@ jobs:
           mkdir build
           cl /nologo /std:c11 /W4 /WX /D_CRT_SECURE_NO_WARNINGS /Iinclude src\main.c /Fe:build\globmatch.exe
           cl /nologo /std:c11 /W4 /WX /D_CRT_SECURE_NO_WARNINGS /Iinclude tests\test_globmatch.c /Fe:build\test_globmatch.exe
+          cl /nologo /std:c++17 /W4 /WX /EHsc /D_CRT_SECURE_NO_WARNINGS /Iinclude tests\test_cpp.cpp /Fe:build\test_cpp.exe
           build\test_globmatch.exe
+          build\test_cpp.exe
           build\globmatch.exe --version
+          build\globmatch.exe --check -b "src/**/*.{c,h}"
