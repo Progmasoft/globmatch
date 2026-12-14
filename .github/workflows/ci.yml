@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: LicenseRef-PMP-NRL-1.0
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and test
+        run: make CC=${{ matrix.cc }} test
+
+      - name: Run AddressSanitizer and UndefinedBehaviorSanitizer
+        run: make CC=${{ matrix.cc }} sanitize
+
+      - name: Run libFuzzer smoke test
+        if: matrix.cc == 'clang'
+        run: make fuzz
+
+  macos:
+    name: macOS (clang)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and test
+        run: make CC=clang test
+
+  windows:
+    name: Windows (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and test
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          mkdir build
+          cl /nologo /std:c11 /W4 /WX /D_CRT_SECURE_NO_WARNINGS /Iinclude src\main.c /Fe:build\globmatch.exe
+          cl /nologo /std:c11 /W4 /WX /D_CRT_SECURE_NO_WARNINGS /Iinclude tests\test_globmatch.c /Fe:build\test_globmatch.exe
+          build\test_globmatch.exe
+          build\globmatch.exe --version

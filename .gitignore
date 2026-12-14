@@ -1,0 +1,8 @@
+build/
+.tazel/
+*.o
+*.exe
+*.out
+crash-*
+leak-*
+timeout-*
