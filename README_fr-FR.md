@@ -1,4 +1,4 @@
-<!-- Source: README.md (SHA-256: 306ca8a011c2c54db2ffe33fc23ca81a22659baedb6831f8ed6ef18db79cbfbd) -->
+<!-- Source: README.md (SHA-256: 27baafae8204f653825131de45f66a108ce520bc868e8d130b7545f92d6a61b3) -->
 
 # globmatch
 
@@ -7,6 +7,12 @@ Bibliothèque C99/C++17 mono-en-tête (`include/globmatch.h`) et outil en ligne 
 Placé dans le domaine public sous la **Progmasoft Public No Rights License 1.0 (PMP-NRL 1.0)** (`LicenseRef-PMP-NRL-1.0`). Voir [LICENSE](LICENSE) et [license.progmasoft.com/pmp-nrl/1.0](https://license.progmasoft.com/pmp-nrl/1.0).
 
 *English version: [README.md](README.md)*
+
+## Support
+
+globmatch est terminé : il ne reçoit **que des correctifs de sécurité, jusqu'au 25 décembre 2028**, et aucune nouvelle
+fonctionnalité. Le dépôt est ensuite archivé. Signalez un problème de sécurité en privé à
+[support@progmasoft.com](mailto:support@progmasoft.com).
 
 ## Fonctionnalités
 
