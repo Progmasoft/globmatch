@@ -6,6 +6,11 @@ Released into the public domain under the **Progmasoft Public No Rights License 
 
 *Version française : [README_fr-FR.md](README_fr-FR.md)*
 
+## Support
+
+globmatch is complete: it gets **security fixes only, until 25 December 2028**, and no new features. After that the
+repository is archived. Report a security problem privately to [support@progmasoft.com](mailto:support@progmasoft.com).
+
 ## Features
 
 - **Single-header C99 & C++17 library:** drop `include/globmatch.h` into any C99 or C++ project with zero external dependencies and zero heap allocations in standard matching.
